@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.DSK binary
+*.SAV binary
+*.png binary
+*.snd binary
+*.mask binary
