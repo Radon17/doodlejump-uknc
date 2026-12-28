@@ -2,7 +2,9 @@
 
 Порт классического режима Doodle Jump на ассемблере К1801ВМ2. Игра работает на периферийном процессоре УКНЦ. Аппаратная прокрутка, две видеостраницы, однобитный звук и управление с клавиатуры.
 
-[**Скачать DOODLE.SAV**](https://github.com/Radon17/doodlejump-uknc/raw/refs/heads/main/dist/DOODLE.SAV) · [**Скачать DOODLE.DSK**](https://github.com/Radon17/doodlejump-uknc/raw/refs/heads/main/dist/DOODLE.DSK) · [Сборка](BUILD.md) · [Совместимость](COMPATIBILITY.md)
+**Эталон для дальнейшей разработки — [v1.0.0](https://github.com/Radon17/doodlejump-uknc/releases/tag/v1.0.0).** Участник сообщества подтвердил запуск меню и игры на реальной УКНЦ МС 0511. [Условия проверки и контрольные суммы](COMPATIBILITY.md#проверка-на-реальной-укнц).
+
+[**Скачать DOODLE.SAV**](https://github.com/Radon17/doodlejump-uknc/releases/download/v1.0.0/DOODLE.SAV) · [**Скачать DOODLE.DSK**](https://github.com/Radon17/doodlejump-uknc/releases/download/v1.0.0/DOODLE.DSK) · [**Скачать DOODLE-RT11.DSK**](https://github.com/Radon17/doodlejump-uknc/releases/download/v1.0.0/DOODLE-RT11.DSK) · [Сборка](BUILD.md) · [Совместимость](COMPATIBILITY.md)
 
 <p>
   <img src="dist/Menu.png" width="48%" alt="Главное меню с выбором GRB и RGB">
