@@ -20,15 +20,28 @@ ap.add_argument('--disk',type=Path,default=Path('dist/DOODLE.DSK'))
 ap.add_argument('--frames',type=int,default=500)
 ap.add_argument('--out',type=Path,default=Path('build/est-x86'))
 ap.add_argument('--controls',action='store_true',help='Exercise GRB/RGB, movement, shooting and pause')
+ap.add_argument('--remap',action='store_true',help='Use K1 and assign 1, 2, Up and P')
 ap.add_argument('--old',action='store_true',help='Use the pre-fix snapshot and symbols for the old disk')
 ap.add_argument('--rt11',action='store_true',help='Boot the RT-11 disk with R DOODLE in STARTS.COM')
+ap.add_argument('--spring',action='store_true',help='Steer onto C2 and measure its full ascent')
+ap.add_argument('--jet',action='store_true',help='Replace one seed ledge with R1 and hold fire in flight')
 args = ap.parse_args()
-delay=500 if args.rt11 else 0
+if args.jet:
+    assert not (args.old or args.controls or args.spring or args.remap)
+    if args.out==Path('build/est-x86'):args.out=Path('build/est-jet')
+if args.spring:
+    assert not (args.old or args.controls)
+    if args.out==Path('build/est-x86'):args.out=Path('build/est-spring')
+# Leave time to unpack the resident tile maps before capturing the menu.
+delay=550 if args.rt11 else (0 if args.old else 100)
+args.frames+=delay
 if args.rt11:
     assert not args.old
     if args.disk==Path('dist/DOODLE.DSK'): args.disk=Path('dist/DOODLE-RT11.DSK')
     if args.out==Path('build/est-x86'): args.out=Path('build/est-rt11')
-    args.frames+=delay
+if args.remap:
+    assert not (args.old or args.controls or args.spring)
+    if args.out==Path('build/est-x86'):args.out=Path('build/est-keys')
 assert args.frames>=365 and (not args.controls or args.frames>=480)
 assert not (args.old and args.controls)
 args.out.mkdir(parents=True,exist_ok=True)
@@ -158,11 +171,20 @@ if args.controls:
                            (400,0x19,5),(423,28,6)]:
         events[when]=code,1
         events[when+hold]=code,0
+if args.remap:
+    # PC keyboard scan codes through EmuStudio's normal input path.
+    del events[270],events[276]
+    for when,code,hold in [(270,0x3b,5),(280,2,5),(290,3,5),(300,0xc8,5),
+                           (310,0x19,5),(320,28,5),(330,28,5),(376,3,10),
+                           (379,0xc8,9),(395,2,8),(425,0x19,5),(445,28,6)]:
+        events[when]=code,1
+        events[when+hold]=code,0
 if delay:
     events={t+(delay if t>=270 else 0):ev for t,ev in events.items()}
 captures=[110,260,288,385,414,468] if args.controls else [110,260,315,355]
+if args.remap:captures=[260,278,318,328,385,432]
 captures=[t+(delay if t>=260 else 0) for t in captures]
-if delay: captures+=[360,435,510,580,640,700]
+if args.rt11: captures+=[360,435,510,580,640,700]
 history=[]
 def present(a):
     global frame
@@ -171,6 +193,23 @@ def present(a):
         return get(ram+0x20000+symbols[k],2)
     history.append({k:val(k) for k in ('state','frames','score','left','right','held','bullets','selected','rgbmode','sx','scroll')})
     history[-1]['map']=get(0x55afdc,2)
+    if args.remap:
+        history[-1].update(editing=val('editing'),bindings=val('bindings'))
+    if args.jet:
+        # Change only the seed data while still in the menu. Both pages
+        # and all landing and flight logic run from the unmodified disk.
+        if frame==263+delay:
+            slot=ram+0x20000+symbols['seed']+34
+            assert val('state')==1 and get(slot,2)==symbols['pl0']
+            put(slot,symbols['pl_jet'],2)
+        if val('state')==2:
+            history[-1].update({k:val(k) for k in ('flight','jetmode','stamp')})
+            put(0x47f1c0+0xc8,0x80 if val('flight') else 0,1)
+    if args.spring and val('state')==2:
+        # Same host key path as normal play. Only the keyboard is driven.
+        left=16<=val('frames')<38 and val('sx')>103
+        put(0x47f1c0+0xcb,0x80 if left else 0,1)
+        history[-1].update({k:val(k) for k in ('vy','py','boost','stamp','link')})
     if frame%20==0 or frame==args.frames-1:
         print('frame',frame,'map',oct(get(0x55afdc,2)),'state',val('state'),
               'score',val('score'),'frames',val('frames'),'time',round(time.monotonic()-start,2),flush=True)
@@ -200,16 +239,40 @@ assert history[260]['state']==1 and history[-1]['state']==2
 assert history[-1]['score']>0 and history[-1]['frames']>=30
 assert any(r['scroll'] for r in history if r['state']==2)
 menu=(args.out/f'ram{260+delay}.bin').read_bytes()
-deltas=[]
-for i,p in enumerate([menu[0x20000:0x30000],menu[:0x20000:2],menu[1:0x20000:2]]):
-    start=512+32768+65536*i+32768
-    deltas.append(sum(x!=y for x,y in zip(p[32768:32768+11520],snapshot[start:start+11520])))
-print('Menu byte differences vs UKNCBTL',deltas)
 if args.old:
+    deltas=[]
+    for i,p in enumerate([menu[0x20000:0x30000],menu[:0x20000:2],menu[1:0x20000:2]]):
+        start=512+32768+65536*i+32768
+        deltas.append(sum(x!=y for x,y in zip(p[32768:32768+11520],snapshot[start:start+11520])))
+    print('Menu byte differences vs UKNCBTL',deltas)
     assert deltas==[6860,0,0] and any('System ROM off at location PC = 0x40E' in line for line in messages)
 else:
-    assert deltas==[0,0,0] and not any('System ROM off' in line for line in messages)
+    from video_memory import check
+    check([menu[0x20000:0x30000],menu[:0x20000:2],menu[1:0x20000:2]])
+    print('PASS animated menu and both display rings')
+    assert not any('System ROM off' in line for line in messages)
     assert all(r['map']==0o1001 for r in history[260:])
+if args.jet:
+    motor=[r for r in history if r.get('jetmode')]
+    begin=next(i for i,r in enumerate(motor) if r['flight']==50)
+    series=[motor[begin]]
+    for r in motor[begin+1:]:
+        if r['flight']!=series[-1]['flight']:
+            series.append(r)
+            if not r['flight']:break
+    assert [r['flight'] for r in series]==list(range(50,-1,-1)),series[-1]
+    assert all((b['stamp']-a['stamp'])&65535==2 for a,b in zip(series,series[1:]))
+    assert any(r['held'] and r['bullets'] for r in series)
+    print('PASS jetpack with fire, 50 steps in 100 EVNT ticks')
+if args.spring:
+    ascent=[r for r in history if r.get('boost') and r['score']<=452]
+    assert ascent and ascent[0]['score']==50
+    apex=next(r for r in history if r.get('vy')==0 and r['score']==452)
+    elapsed=(apex['stamp']-ascent[0]['stamp'])&65535
+    assert apex['frames']-ascent[0]['frames']==17
+    assert 34<=elapsed<=36,elapsed
+    assert apex['scroll']==94 and apex['py']==118
+    print('PASS C2 ascent',elapsed,'50 Hz ticks, gain 402 points')
 if args.controls:
     assert history[278]['selected']==2 and history[288]['rgbmode']==1
     assert history[298]['rgbmode']==0 and history[308]['selected']==0
@@ -219,5 +282,12 @@ if args.controls:
     assert history[410]['state']==history[420]['state']==3
     assert history[410]['frames']==history[420]['frames']<history[-1]['frames']
     print('PASS GRB/RGB, move while shooting, pause, resume')
-(args.out/'verified.json').write_text(json.dumps({'sha256':sha(disk),'frames':frame,'controls':args.controls,'old':args.old}))
+if args.remap:
+    assert [history[t]['editing'] for t in (278,288,298,308,318,328)]==[2,4,6,8,10,0]
+    assert history[328]['bindings']==0o30 and history[328]['state']==1
+    assert any(r['right'] and r['held'] and r['bullets'] for r in history[379:386])
+    assert any(r['left'] for r in history[395:403])
+    assert history[435]['state']==3 and history[435]['frames']<history[-1]['frames']
+    print('PASS K1, four bindings, move while shooting, pause, resume')
+(args.out/'verified.json').write_text(json.dumps({'sha256':sha(disk),'frames':frame,'controls':args.controls,'remap':args.remap,'old':args.old}))
 print('Complete',frame,flush=True)

@@ -10,7 +10,7 @@ def execute(disk, image, commands):
                   text=True, timeout=60, creationflags=getattr(sp, 'CREATE_NO_WINDOW', 0))
 
 
-boot = 'f 56 k 030 1 f 4 k 030 0 f 6 k 0153 1 f 4 k 0153 0 f 240 d build/guard-menu.uknc'
+boot = 'f 56 k 030 1 f 4 k 030 0 f 6 k 0153 1 f 4 k 0153 0 f 320 d build/guard-menu.uknc'
 old = Path('build/before-hw/dist/DOODLE.DSK')
 if old.exists():
     control = execute(old, 'build/rom.bin', boot)
@@ -20,10 +20,8 @@ if old.exists():
 cold = execute('dist/DOODLE.DSK', 'build/rom.bin', boot)
 assert cold.returncode == 0, cold.stderr
 menu = Path('build/guard-menu.uknc').read_bytes()
-ref = Path('dist/DOODLE.uknc').read_bytes()
-for i in range(3):
-    start = 512 + 32768 + 65536*i + 0x8000
-    assert menu[start:start+11520] == ref[start:start+11520]
+from video_memory import check
+check([menu[33280+i*65536:33280+(i+1)*65536] for i in range(3)])
 
 seq = json.loads(Path('build/inputs.json').read_text())
 cmd = []

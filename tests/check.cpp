@@ -18,6 +18,18 @@ void CALLBACK audio(unsigned short l,unsigned short){if(samples<sizeof sound)sou
 void save(const char* name,void* p,size_t n){
  FILE* f=fopen(name,"wb"); if(!f || fwrite(p,1,n,f)!=n)exit(3);fclose(f);
 }
+#ifdef FRAME_CLOCK
+CProcessor* clockedPPU=nullptr;
+unsigned long long ppuTime=0;
+unsigned char watchedPC[65536];
+static int sensors[32],sensorCount;
+static FILE* traceFile;
+void samplePC(unsigned pc){
+ fprintf(traceFile,"%llu %u",ppuTime,pc);
+ for(int j=0;j<sensorCount;++j)fprintf(traceFile," %u",g_pBoard->GetRAMWord(0,sensors[j]));
+ fprintf(traceFile," %u\n",MAKEWORD(g_pBoard->GetRAMByte(1,352),g_pBoard->GetRAMByte(2,352)));
+}
+#endif
 int main(int argc,char** argv){
  if(argc<3)return 1;
  FILE *f=fopen(argv[2],"rb");if(!f)return 2;
@@ -38,6 +50,23 @@ int main(int argc,char** argv){
  else if(size==UKNCIMAGE_SIZE)mb.LoadFromImage(img);
  else return 4;
  if(strcmp(argv[1],"-")&&!mb.AttachFloppyImage(0,argv[1]))return 5;
+#ifdef FRAME_CLOCK
+ if(argc!=5)return 10;
+ FILE* config=fopen(argv[3],"r");
+ traceFile=fopen(argv[4],"w");
+ if(!config || !traceFile)return 11;
+ int n;
+ while(fscanf(config,"%d",&n)==1 && n>=0){
+  if(n>65535)return 12;
+  watchedPC[n]=1;
+ }
+ while(fscanf(config,"%d",&n)==1){
+  if(n<0 || n>=65535 || sensorCount>=32)return 13;
+  sensors[sensorCount++]=n;
+ }
+ fclose(config);
+ clockedPPU=mb.GetPPU();
+#endif
  mb.SetSoundGenCallback(audio);
  char op[8],file[260];
  int frame=0,a,b,c;

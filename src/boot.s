@@ -8,19 +8,26 @@ boot:   mtps #0o340
         movb r0,unit
         mov #0o176674,r4
         mov #disk,packet
-        mov #0o4000,disk
+        ; A ROM read can return 0x42 on a track change. Retry before
+        ; letting the PPU install a partially loaded program.
+        mov #5,r5
+read:   mov #0o4000,disk
         mov #payload,dest+2
         call send
         tstb disk
-        bne err
-        mov #pp,packet
+        beq loaded
+        sob r5,read
+        br err
+loaded: mov #pp,packet
         call send
         tstb pp
         bne err
+        clr 736
         mov #0o14000,pp
         call send
-idle:   wait
-        br idle
+idle:   tst 736
+        beq idle
+        jmp worker
 err:    br err
 send:   mov #packet,r1
         mov #5,r2
@@ -38,17 +45,3 @@ track:  .word 512
 sector = track+1
 dest:   .word 512,256
 pp:     .word 0o10000,0o32,0o74000,stub,stubwords
-stub:   mtps #0o340
-        clr 0o177066
-        clr 0o177076
-        clr 0o177700
-        clr 0o177710
-        clr 0o177130
-        mov #256,r0
-        mov #start,r1
-        mov #words,r2
-copy:   mov r0,0o177010
-        mov 0o177014,(r1)+
-        inc r0
-        sob r2,copy
-        jmp start

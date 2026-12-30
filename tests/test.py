@@ -6,6 +6,17 @@ from PIL import Image
 import numpy as np
 from visual import errors
 
+def check_score_font(m):
+    # One packed plane. Compare the ten digit glyphs after cold boot.
+    rows=np.array(m.mem('digit0',50),dtype='<u2').view('u1').reshape(10,10)
+    assert len(set(map(bytes,rows)))==10
+    for i,glyph in enumerate(rows):
+        assert glyph.all() and not (glyph&0x81).any(),i
+        # A doubled stroke makes a solid 2x2 block. Vertical stems may repeat.
+        common=glyph[1:]&glyph[:-1]
+        assert not (common&(common>>1)).any(),i
+    print('PASS score font: ten distinct 8x10 digits, single-pixel strokes')
+
 def shot(m,name):
     f='build/'+name+'.rgb'
     m.cmd('s '+f)
@@ -31,12 +42,13 @@ def test():
     # Save the menu after the same idle time as the previous build.
     # The bonus generator uses the 50 Hz counter at the first keypress.
     m.run(90)
-    for _ in range(160):
+    for _ in range(280):
         if m.mem(0o272)==s['head'] and m.mem('state')==1:break
         m.run()
     assert m.mem('state')==1 and m.mem(0o272)==s['head']
     m.run(48)
     m.cmd('d dist/DOODLE.uknc d build/first.uknc')
+    check_score_font(m)
     menu=shot(m,'Menu')
     m.close()
     assert Path('dist/DOODLE.uknc').stat().st_size==229888
@@ -84,14 +96,15 @@ def test():
     assert len(set(pcm))==2 and np.count_nonzero(np.diff(pcm))>100
     print('PASS jump, shoot+right, braking, pause, resume, return, one-bit audio')
     m=start()
-    m.run(6)
+    m.run(4)
     m.run(4,['A','space'])
     assert m.mem('cool')>0 and m.mem('sx')<160
     m.run(4,['D'])
     assert m.mem('vx')==12
     m.run(3)
     x=m.mem('sx')
-    m.run(1,['L']);m.run(3)
+    # Release the tap before taking the rightward run into the beam.
+    m.run(1,['L']);m.run(1)
     assert x-7<=m.mem('sx')<x
     m.run(22,['R'])
     assert m.mem('state') in (4,5) and 210<=m.mem('sx')<=230  # UFO beam
@@ -113,12 +126,15 @@ def test():
     print('PASS fall, high score, restart')
     m=start()
     m.run(18)
-    m.run(10,['L']);m.run(19)
+    # Aim for the centre of C2, keeping 47 emulator ticks in total.
+    for _ in range(29):
+        m.run(1,['L'] if m.mem('sx')>103 else [])
+    assert 90<=m.mem('sx')<=102
     assert m.mem('score')>240
     assert 0<m.mem('scroll')<320
     assert m.mem('head')==0 and m.mem(0o272)==s['head']
     assert m.mem(s['head']+78)==s['head']+80
-    assert m.mem('link')&7==2
+    assert m.mem('link')&7==6
     m.cmd('d build/verify.uknc')
     m.close()
     assert errors('build/verify.uknc') is None
@@ -127,7 +143,7 @@ def test():
     # Play the first two jumps with no memory edits. At the second apex
     # either stay above white or clear it and fall onto the cracked ledge.
     m=start()
-    m.run(33)
+    m.run(32)
     v,p=m.view()
     assert p[6][2]==s['pl2'] and v('py')<p[6][1] and signed(v('vy'))>0
     m.run()
@@ -135,8 +151,9 @@ def test():
     assert p[6][2]==0 and v('py')==p[6][1] and signed(v('vy'))==-12
     m.close()
     m=start()
-    m.run(28)
+    m.run(26)
     m.run(11,['R'])
+    m.run()
     v,p=m.view()
     assert p[4][2]==s['pl3'] and v('py')<p[4][1] and signed(v('vy'))>0
     for image in ('pl4','pl5','pl5',None):

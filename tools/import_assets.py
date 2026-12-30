@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw, ImageFont
 SOUNDS = {
     'jump': .1, 'feder': .62, 'trampoline': .45, 'lomise': .32,
     'pucanje': .17, 'pada': 1.25, 'monsterpogodak': .38, 'bijeli': .25,
-    'propeller1': .5, 'jetpack1': .65,
+    'propeller1': .5, 'jetpack1': .65, 'usaugateufo': 1.55,
 }
 
 def title_mask(font, text, width):

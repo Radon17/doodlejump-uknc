@@ -1,5 +1,6 @@
-"""5x7 bitmap alphabet. One row per hexadecimal pair, MSB to the left."""
+"""Bitmap fonts. One row per hexadecimal pair, MSB to the left."""
 shapes={
+'Ъ':'1810101e11111e',
 'А':'0e11111f111111','Б':'1f10101e11111e','В':'1e11111e11111e','Г':'1f101010101010',
 'Д':'07090909091f11','Е':'1f10101e10101f','Ж':'1515150e151515','З':'1e01010e01011e',
 'И':'11111315191111','Й':'0a041115191111','К':'11121418141211','Л':'0f090909090911',
@@ -25,3 +26,17 @@ def label(a,text,x,y,scale=1,c=1,dy=None):
             for j in range(5):
                 if v&(16>>j):a[y+i*dy:y+(i+1)*dy,x+j*scale:x+(j+1)*scale]=c
         x+=6*scale
+
+# Score and record. Six ink columns in an 8x10 cell, MSB to the left.
+score_rows=(
+    '1e 21 21 21 21 21 21 21 21 1e',  # 0
+    '04 0c 14 04 04 04 04 04 04 1f',  # 1
+    '1e 21 01 01 02 04 08 10 20 3f',  # 2
+    '1e 21 01 01 0e 01 01 01 21 1e',  # 3
+    '02 06 0a 12 22 22 3f 02 02 02',  # 4
+    '3f 20 20 20 3e 01 01 01 21 1e',  # 5
+    '0e 10 20 20 3e 21 21 21 21 1e',  # 6
+    '3f 01 02 02 04 04 08 08 10 10',  # 7
+    '1e 21 21 21 1e 21 21 21 21 1e',  # 8
+    '1e 21 21 21 1f 01 01 01 02 1c',  # 9
+)

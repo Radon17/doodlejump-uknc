@@ -4,7 +4,9 @@ guard = '--guard-video' in sys.argv
 if guard: sys.argv.remove('--guard-video')
 faults = '--video-faults' in sys.argv
 if faults: sys.argv.remove('--video-faults')
-assert not (guard and faults)
+timing = '--timing' in sys.argv
+if timing: sys.argv.remove('--timing')
+assert sum([guard,faults,timing])<=1
 base=Path(sys.argv[1] if len(sys.argv)>1 else '../ukncbtl/emulator')
 cc=Path(sys.argv[2] if len(sys.argv)>2 else shutil.which('g++') or 'g++')
 e=base/'emubase'
@@ -20,7 +22,25 @@ env=os.environ.copy()
 env['PATH']=str(cc.parent)+';'+env['PATH']
 units=list(e.glob('*.cpp'))
 exe='build/check.exe'
-if guard:
+if timing:
+    # Observe the private copy of the interpreter. Count every PPU tick,
+    # including memory waits, interrupt handlers and WAIT instructions.
+    original=e/'Processor.cpp'
+    source=original.read_text('utf-8-sig')
+    enter='void CProcessor::Execute()\n{'
+    pc='m_instructionpc = m_R[7];'
+    assert source.count(enter)==source.count(pc)==1
+    source=source.replace(enter, '''extern CProcessor* clockedPPU;
+extern unsigned long long ppuTime;
+extern unsigned char watchedPC[65536];
+void samplePC(unsigned pc);
+'''+enter+'\n    if(this==clockedPPU) ++ppuTime;')
+    source=source.replace(pc,pc+'\n        if(this==clockedPPU && watchedPC[m_instructionpc]) samplePC(m_instructionpc);')
+    checked=Path('build/FrameClock.cpp')
+    checked.write_text(source,encoding='utf8')
+    units[units.index(original)]=checked
+    exe='build/clock.exe'
+elif guard:
     # Instrument a private copy only. All PPU loads, stores and opcode fetches
     # pass through TranslateAddress, including direct byte copies.
     original=e/'Memory.cpp'
@@ -63,4 +83,5 @@ elif faults:
     checked.write_text(source,encoding='utf8')
     units[units.index(original)]=checked
     exe='build/faults.exe'
-sp.run([cc,'-std=c++17','-O2','-static','-Ibuild','-iquote','build','-iquote',str(e),'-I'+str(base),'tests/check.cpp',*units,'-o',exe],env=env,stderr=open("build/errors.txt","w"),check=True)
+flags=['-DFRAME_CLOCK'] if timing else []
+sp.run([cc,*flags,'-std=c++17','-O2','-static','-Ibuild','-iquote','build','-iquote',str(e),'-I'+str(base),'tests/check.cpp',*units,'-o',exe],env=env,stderr=open("build/errors.txt","w"),check=True)

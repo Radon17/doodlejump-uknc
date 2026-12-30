@@ -1,7 +1,7 @@
 """Record actual UKNCBTL output, including its 870 sound samples per frame."""
 from pathlib import Path
 import shutil,json,subprocess as sp
-from play import Machine, signed
+from play import Machine
 from collections import deque
 from PIL import Image
 ff=shutil.which('ffmpeg')
@@ -31,12 +31,12 @@ def step(keys):
         if f==20 and j not in saved:
             saved.add(j)
             save_frame(frame,'Jet' if j else 'Hat')
-        if signed(m.mem('vy'))==-28 and 'trampoline' not in saved:
+        if 'trampoline' not in saved and m.mem('compress'):
             save_frame(recent[0],'Trampoline')
             saved.add('trampoline')
 # The initial menu wait is already in the input log. Replay it exactly as
 # recorded so the game gets the same timer seed for the first two targets.
-for keys in seq[:926]:step(keys)
+for keys in seq:step(keys)
 for i in range(25):step(['esc'] if i<3 else [])
 for i in range(8):step(['enter'] if i<3 else [])
 m.cmd('a build/movie.raw')

@@ -32,9 +32,13 @@ def fixture(wait):
     m = Machine()
     try:
         m.run(wait)
-        # Enter is handled on the next 50 Hz interrupt.
-        seed = (m.mem('bonusrng') + m.mem('ticks') + 1) & 65535
-        m.key('enter')
+        # Enter can arrive partway through a title frame. Stop after
+        # the timer has been added but before the first random draw.
+        old,now=m.mem('bonusrng'),m.mem('ticks')
+        m.cmd('k 0153 1 b %d'%s['drawrange'])
+        seed=m.mem('bonusrng')
+        assert (seed-old-now)&65535 <= 4
+        m.cmd('k 0153 0')
         for _ in range(90):
             m.run()
             if m.mem('state')==2:

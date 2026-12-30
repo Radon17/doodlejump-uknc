@@ -18,17 +18,28 @@ def verify_file():
     assert len(sav)-512 <= high < len(sav)
     for n in range(128):
         assert bool(sav[0o360+n//8] & (0x80>>(n%8)))==(n<len(sav)//512)
-    words=iter(x[0] for x in struct.iter_unpack('<H',sav[cfg['packed']*2:]))
+    packed=sav[cfg['packed']*2:]
+    lookup=struct.unpack_from('<192H',packed)
+    p=384
     local=[]
-    for token in words:
-        if not token: break
-        if token&0x8000:
-            delta=(65536-token)//2
-            assert token%2==0 and 1<=delta<=len(local)
-            for _ in range(next(words)):local.append(local[-delta])
+    while True:
+        t=packed[p];p+=1
+        if t==255:break
+        if t<192:local.append(lookup[t])
+        elif t<208:
+            n=t-191
+            local.extend(struct.unpack_from('<%dH'%n,packed,p))
+            p+=n*2
         else:
-            local.extend(next(words) for _ in range(token))
-    else: raise AssertionError('missing end of compressed PPU program')
+            if t==252:
+                n,d=struct.unpack_from('<BH',packed,p)
+                p+=3
+            else:
+                assert t<252
+                n=2+(t-208)//4
+                d=1+(t&3)*256+packed[p];p+=1
+            assert 0<d<=len(local)
+            for _ in range(n):local.append(local[-d])
     assert struct.pack('<%dH'%len(local),*local)==(tmp/'ppu.bin').read_bytes()
     contents={name:data for name,_,data,_ in entries(disk.read_bytes())}
     assert contents['DOODLE.SAV']==sav

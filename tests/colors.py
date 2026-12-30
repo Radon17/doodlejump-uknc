@@ -87,6 +87,10 @@ def capture(rgb):
         m.run(40)
         assert m.mem('state')==2 and m.mem('rgbmode')==rgb
         assert m.mem(s['head']+66)==(0x13 if rgb else 0x15)
+        # Outside the meteor tracks and the binding there must be a
+        # continuous strip of navy, including the complete result page.
+        for pic,top in ((menu,0),(play,20),(pause,20),(result,0)):
+            assert (pic[top:,[40,41,278,279]]==(0,0,96)).all()
         menu[202:216,144:178]=0  # GRB or RGB is the only intentional difference.
         return menu,play,pause,result
     finally:
