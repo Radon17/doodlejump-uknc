@@ -1,0 +1,503 @@
+{
+  "build": "1.1-X02",
+  "sha256": {
+    "DOODLE.DSK": "3a53bb0b993255e0b0b577fdd7e0c696af6c1f57423c3b6a8c678f436df6746c",
+    "DOODLE.SAV": "2763820193a4caa57a59d862ef5326bc10a361bc555be343e2db2e9c749a04ae",
+    "DOODLE-RT11.DSK": "665107f1f3e3abee140f2d403a309a4f9b3e476e02c425c7af5be7dc0b07b2cf"
+  },
+  "UKNCBTL": {
+    "evnt_hz": 50,
+    "ticks_per_step": 2,
+    "frame_budget_ms": 40,
+    "keyboard": [
+      {
+        "target": 1750,
+        "delay": 36,
+        "frames": 1750,
+        "mean_ms": 19.009,
+        "max_ms": 36.57,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.784,
+        "max_interval": 40.218,
+        "fps": 25,
+        "jet": {
+          "frames": 50,
+          "mean_ms": 25.751,
+          "max_ms": 36.57,
+          "late": 0,
+          "missed": 0,
+          "min_interval": 39.813,
+          "max_interval": 40.145,
+          "fps": 25.0024
+        }
+      },
+      {
+        "target": 1600,
+        "delay": 27,
+        "frames": 1600,
+        "mean_ms": 19.301,
+        "max_ms": 35.406,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.646,
+        "max_interval": 40.336,
+        "fps": 25,
+        "jet": {
+          "frames": 50,
+          "mean_ms": 24.205,
+          "max_ms": 32.415,
+          "late": 0,
+          "missed": 0,
+          "min_interval": 39.897,
+          "max_interval": 40.116,
+          "fps": 24.9999
+        }
+      },
+      {
+        "target": 1750,
+        "delay": 34,
+        "frames": 1442,
+        "mean_ms": 19.519,
+        "max_ms": 37.902,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.772,
+        "max_interval": 40.258,
+        "fps": 25,
+        "jet": null
+      },
+      {
+        "target": 1750,
+        "delay": 33,
+        "frames": 1401,
+        "mean_ms": 19.499,
+        "max_ms": 35.914,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.757,
+        "max_interval": 40.253,
+        "fps": 25.0001,
+        "jet": {
+          "frames": 50,
+          "mean_ms": 26.648,
+          "max_ms": 35.914,
+          "late": 0,
+          "missed": 0,
+          "min_interval": 39.757,
+          "max_interval": 40.253,
+          "fps": 24.9999
+        }
+      },
+      {
+        "target": 1680,
+        "delay": 38,
+        "frames": 1671,
+        "mean_ms": 19.232,
+        "max_ms": 38.771,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.776,
+        "max_interval": 40.246,
+        "fps": 25,
+        "jet": {
+          "frames": 50,
+          "mean_ms": 29.729,
+          "max_ms": 37.745,
+          "late": 0,
+          "missed": 0,
+          "min_interval": 39.863,
+          "max_interval": 40.142,
+          "fps": 24.9999
+        }
+      },
+      {
+        "target": 1600,
+        "delay": 40,
+        "frames": 1600,
+        "mean_ms": 20.192,
+        "max_ms": 34.925,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.737,
+        "max_interval": 40.252,
+        "fps": 25,
+        "jet": {
+          "frames": 50,
+          "mean_ms": 29.781,
+          "max_ms": 34.865,
+          "late": 0,
+          "missed": 0,
+          "min_interval": 39.873,
+          "max_interval": 40.133,
+          "fps": 25.0002
+        }
+      },
+      {
+        "target": 1750,
+        "delay": 35,
+        "frames": 837,
+        "mean_ms": 19.588,
+        "max_ms": 33.904,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.782,
+        "max_interval": 40.337,
+        "fps": 25,
+        "jet": null
+      },
+      {
+        "target": 1750,
+        "delay": 39,
+        "frames": 211,
+        "mean_ms": 19.208,
+        "max_ms": 33.992,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.857,
+        "max_interval": 40.221,
+        "fps": 25.0004,
+        "jet": null
+      }
+    ],
+    "flight": {
+      "pl_hat -1 standard": {
+        "frames": 37,
+        "mean_ms": 24.524,
+        "max_ms": 31.408,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.981,
+        "max_interval": 40.022,
+        "fps": 24.9997
+      },
+      "pl_jet -1 standard": {
+        "frames": 51,
+        "mean_ms": 28.674,
+        "max_ms": 36.918,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.874,
+        "max_interval": 40.117,
+        "fps": 25
+      },
+      "pl_jet -1 standard fire": {
+        "frames": 51,
+        "mean_ms": 29.812,
+        "max_ms": 38.605,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.9,
+        "max_interval": 40.091,
+        "fps": 25.0001
+      },
+      "pl_jet -1 obj_ufo": {
+        "frames": 51,
+        "mean_ms": 28.176,
+        "max_ms": 33.962,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.888,
+        "max_interval": 40.117,
+        "fps": 24.9998
+      },
+      "pl_jet -1 obj_ufo fire": {
+        "frames": 51,
+        "mean_ms": 29.323,
+        "max_ms": 35.527,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.872,
+        "max_interval": 40.124,
+        "fps": 24.9999
+      },
+      "pl_jet -1 obj_blob": {
+        "frames": 51,
+        "mean_ms": 29.42,
+        "max_ms": 37.352,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.883,
+        "max_interval": 40.106,
+        "fps": 25
+      },
+      "pl_jet -1 obj_blob fire": {
+        "frames": 51,
+        "mean_ms": 30.557,
+        "max_ms": 38.996,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.87,
+        "max_interval": 40.125,
+        "fps": 25.0001
+      },
+      "pl_jet -1 obj_bug": {
+        "frames": 51,
+        "mean_ms": 29.357,
+        "max_ms": 37.116,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.934,
+        "max_interval": 40.076,
+        "fps": 25.0001
+      },
+      "pl_jet -1 obj_bug fire": {
+        "frames": 51,
+        "mean_ms": 30.493,
+        "max_ms": 38.797,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.907,
+        "max_interval": 40.096,
+        "fps": 25.0001
+      },
+      "pl_jet -1 obj_hole": {
+        "frames": 51,
+        "mean_ms": 26.66,
+        "max_ms": 32.187,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.912,
+        "max_interval": 40.096,
+        "fps": 24.9998
+      },
+      "pl_jet -1 obj_hole fire": {
+        "frames": 51,
+        "mean_ms": 27.835,
+        "max_ms": 32.365,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.91,
+        "max_interval": 40.085,
+        "fps": 24.9999
+      },
+      "pl_jet -1 obj_ufo_cross": {
+        "frames": 51,
+        "mean_ms": 29.234,
+        "max_ms": 37.156,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.885,
+        "max_interval": 40.116,
+        "fps": 24.9999
+      },
+      "pl_jet -1 obj_ufo_cross fire": {
+        "frames": 51,
+        "mean_ms": 30.351,
+        "max_ms": 38.665,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.887,
+        "max_interval": 40.113,
+        "fps": 25
+      },
+      "pl_jet -1 obj_hole_cross": {
+        "frames": 51,
+        "mean_ms": 27.091,
+        "max_ms": 32.187,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.863,
+        "max_interval": 40.137,
+        "fps": 25.0001
+      },
+      "pl_jet -1 obj_hole_cross fire": {
+        "frames": 51,
+        "mean_ms": 28.246,
+        "max_ms": 32.872,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.874,
+        "max_interval": 40.121,
+        "fps": 25.0001
+      },
+      "pl_hat +1 standard": {
+        "frames": 37,
+        "mean_ms": 24.526,
+        "max_ms": 31.411,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.98,
+        "max_interval": 40.025,
+        "fps": 25.0003
+      },
+      "pl_jet +1 standard": {
+        "frames": 51,
+        "mean_ms": 28.685,
+        "max_ms": 36.914,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.87,
+        "max_interval": 40.138,
+        "fps": 24.9998
+      },
+      "pl_jet +1 standard fire": {
+        "frames": 51,
+        "mean_ms": 29.825,
+        "max_ms": 38.6,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.896,
+        "max_interval": 40.112,
+        "fps": 25
+      },
+      "pl_jet +1 obj_ufo": {
+        "frames": 51,
+        "mean_ms": 28.183,
+        "max_ms": 33.958,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.884,
+        "max_interval": 40.112,
+        "fps": 25
+      },
+      "pl_jet +1 obj_ufo fire": {
+        "frames": 51,
+        "mean_ms": 29.332,
+        "max_ms": 35.648,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.893,
+        "max_interval": 40.1,
+        "fps": 24.9998
+      },
+      "pl_jet +1 obj_blob": {
+        "frames": 51,
+        "mean_ms": 29.422,
+        "max_ms": 37.348,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.853,
+        "max_interval": 40.128,
+        "fps": 25.0001
+      },
+      "pl_jet +1 obj_blob fire": {
+        "frames": 51,
+        "mean_ms": 30.563,
+        "max_ms": 38.992,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.892,
+        "max_interval": 40.121,
+        "fps": 25
+      },
+      "pl_jet +1 obj_bug": {
+        "frames": 51,
+        "mean_ms": 29.361,
+        "max_ms": 37.112,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.859,
+        "max_interval": 40.146,
+        "fps": 24.9998
+      },
+      "pl_jet +1 obj_bug fire": {
+        "frames": 51,
+        "mean_ms": 30.501,
+        "max_ms": 38.792,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.877,
+        "max_interval": 40.124,
+        "fps": 24.9998
+      },
+      "pl_jet +1 obj_hole": {
+        "frames": 51,
+        "mean_ms": 26.663,
+        "max_ms": 32.264,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.868,
+        "max_interval": 40.136,
+        "fps": 25
+      },
+      "pl_jet +1 obj_hole fire": {
+        "frames": 51,
+        "mean_ms": 27.84,
+        "max_ms": 32.447,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.875,
+        "max_interval": 40.141,
+        "fps": 25.0001
+      },
+      "pl_jet +1 obj_ufo_cross": {
+        "frames": 51,
+        "mean_ms": 29.24,
+        "max_ms": 37.152,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.884,
+        "max_interval": 40.126,
+        "fps": 25
+      },
+      "pl_jet +1 obj_ufo_cross fire": {
+        "frames": 51,
+        "mean_ms": 30.358,
+        "max_ms": 38.661,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.882,
+        "max_interval": 40.115,
+        "fps": 25
+      },
+      "pl_jet +1 obj_hole_cross": {
+        "frames": 51,
+        "mean_ms": 27.094,
+        "max_ms": 32.264,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.884,
+        "max_interval": 40.107,
+        "fps": 25
+      },
+      "pl_jet +1 obj_hole_cross fire": {
+        "frames": 51,
+        "mean_ms": 28.253,
+        "max_ms": 32.868,
+        "late": 0,
+        "missed": 0,
+        "min_interval": 39.87,
+        "max_interval": 40.117,
+        "fps": 25.0002
+      }
+    },
+    "stress": {
+      "frames": 40960,
+      "late": 0,
+      "missed": 0,
+      "scenes": 2048,
+      "worst": {
+        "foe": "obj_bug",
+        "phase": 105,
+        "wood": 64,
+        "jet": true,
+        "frames": 20,
+        "worst": 8,
+        "max_ms": 38.62752,
+        "late": 0,
+        "missed": 0
+      }
+    }
+  },
+  "EmuStudio": {
+    "version": "0.15i CDR",
+    "engine": "UKNC_Run (x86, Unicorn)",
+    "jet": {
+      "sha256": "3a53bb0b993255e0b0b577fdd7e0c696af6c1f57423c3b6a8c678f436df6746c",
+      "frames": 600,
+      "controls": false,
+      "remap": false,
+      "old": false,
+      "steps": 50,
+      "evnt": 100
+    },
+    "rt11": {
+      "sha256": "665107f1f3e3abee140f2d403a309a4f9b3e476e02c425c7af5be7dc0b07b2cf",
+      "frames": 1050,
+      "controls": false,
+      "remap": false,
+      "old": false
+    }
+  }
+}

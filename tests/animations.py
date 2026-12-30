@@ -6,6 +6,7 @@ The game detects collisions, draws the sprites and plays their sounds.
 from pathlib import Path
 import struct
 import numpy as np
+from glints import sprite_rgb
 from PIL import Image
 from test import start, Machine, s
 from visual import errors
@@ -146,7 +147,7 @@ def match_sprites(images,poses):
         if not mask.any():continue
         expect=moving_pixels(art)[mask]
         while index<len(images):
-            frame=np.asarray(images[index])
+            frame=sprite_rgb(images[index])
             index+=1
             if np.array_equal(frame[y+dy:y+dy+h,x+dx:x+dx+w][mask],expect):
                 break

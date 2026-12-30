@@ -18,7 +18,9 @@ def errors(name):
     # Only the second nibble in the second word (colour 5) is variable.
     if pp[s['state']//2]==2:
         rows=pp[tags//2:tags//2+320*4].reshape(320,4)
-        lo,hi=(0xae2f,0xcb01) if pp[s['rgbmode']//2] else (0xce4f,0xad01)
+        lo,hi=(0xae6f,0xcb01) if pp[s['rgbmode']//2] else (0xce6f,0xad01)
+        from glints import rule_links
+        rule_links(rows,bank)
         assert np.all(rows[:,0]==lo) and np.all((rows[:,1]&0xff0f)==hi),bank
     assert (link-tags)%8==6
     start=(link-tags-6)//8

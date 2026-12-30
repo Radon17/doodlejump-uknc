@@ -9,7 +9,7 @@ from play import buttons, s
 
 build=Path('build')
 labels=('loop','capframe','pace','swap')
-sensors=('stamp','frames','flight','jetmode','silent','scratch','storeat','curpage','score','bullets','cool')
+sensors=('stamp','frames','flight','jetmode','silent','scratch','storeat','curpage','score','bullets','cool','hitstep')
 clock=6250   # PPU ticks per ms in UKNCBTL
 config=build/'clock.cfg'
 assert s['mcmd']==352

@@ -34,6 +34,83 @@ def stardust(a):
             a[y-r:y+r+1,x]=a[y,x-r:x+r+1]=c
             a[y,x]=0
 
+def orbit(a):
+    # The CPU draws the moving comets in low-bit-clear cells. Everything
+    # inside these two 40-pixel margins uses an even ink, including planets.
+    stardust(a)
+    def disk(x,y,rows):
+        for j,row in enumerate(rows):
+            for i,c in enumerate(row):
+                if c!='.':a[y+j,x+i]='WDYGKSCR'.index(c)
+    disk(5,35,(
+        '..........KKKKKKK.....',
+        '........KKWWYYYKKKK...',
+        '.......KWWWYYYYYYKK...',
+        '......KWWYYYYYYKKCKK..',
+        '......KWYYYYKKCCWKKK..',
+        '.....KYYYYKCCWWKKYKK..',
+        '....KKYYKCCWWKKYYKK...',
+        '..KCKKKCCWWKKYYKKKK...',
+        '.KCKKCCWWKKYYKKKCK....',
+        'KCCWWKKKKKKKKKCCK.....',
+        'KCCKKKKKCCCCCCKK......',
+        '.KK...KKKKKKKK........'))
+    disk(299,103,(
+        '.....KKKKKK....',
+        '...KKWWCCCCKK..',
+        '..KWWWCCCCCCCK.',
+        '.KWCCCCCCCCCKK.',
+        '.KCCKKKCCCCCKK.',
+        'KCCCKKKKKCCCKKK',
+        'KCCCCCKKKKKKKCK',
+        'KCCCCCCCCKKKKCK',
+        '.KCCKCCCCCKKCK.',
+        '.KCCKKKKKKKKCK.',
+        '..KCCKKKKKKCK..',
+        '...KKCCCCCKK...',
+        '.....KKKKK.....'))
+    disk(16,123,(
+        '..YYY....',
+        '.YWW.....',
+        'YWW......',
+        'YW.......',
+        'YY.......',
+        'YY.....Y.',
+        '.YY...Y..',
+        '..YYYY...'))
+    for x,y in [(30,87),(305,17),(288,66),(8,145)]:
+        a[y-3:y+4,x]=2
+        a[y,x-2:x+3]=2
+        a[y-1:y+2,x]=a[y,x-1:x+2]=0
+    assert not (a[:,:40]&1).any() and not (a[:,280:]&1).any()
+
+
+def ribbon(a):
+    # All reflective studs must be independent of the object-specific ink.
+    # Ink 5 is reserved for the centre of the playing area.
+    for side in (a,a[:,::-1]):
+        for i,row in enumerate(side):
+            # Two narrow stripes form the shape of the notebook spine.
+            row[42:60]=0
+            row[42:55]=4
+            row[47:49]=6
+            row[49:51]=1
+            row[52]=2
+            row[53]=0
+            j=i%20
+            if 6<=j<=12:
+                art=(
+                    '...KKKKKKKKKKKKK...',
+                    '..KWWWWWWWWWWWKK...',
+                    '.KWCCCCCWWCCCCCDK..',
+                    '.KCCDDDDCCCCCCDDK..',
+                    '..KDDDDDDDDDDDKK...',
+                    '...KKKKKKKKKKKK....',
+                    '.......KKKKKK......',
+                )[j-6]
+                for x,c in enumerate(art,42):
+                    if c!='.':row[x]='WDYGKSCR'.index(c)
+
 def notebook(height,margin=True):
     a=np.zeros((height,W),np.uint8)
     if not margin:return a
@@ -44,7 +121,7 @@ def notebook(height,margin=True):
     a[:,47:49]=a[:,271:273]=1
     a[:,49:51]=a[:,269:271]=6
     a[:,51]=a[:,268]=1
-    if height==160:stardust(a)
+    if height==160:orbit(a)
     for side in [0,1]:
         for y in range(9,height-4,20):
             def strip(x0,x1,ofs,c):
@@ -58,10 +135,11 @@ def notebook(height,margin=True):
             strip(43,56,0,6)
     # Keep both bindings in the sky ink, even across the title palette split.
     a[a==1]=4
+    if height in (20,160):ribbon(a)
     return a
 from classic import sprite
 # Seven permanent game inks. Pen 5 defaults to blue before a local material.
-play_colors=[colors[0],(0,128,0),colors[2],colors[3],colors[4],colors[5],colors[6],colors[7]]
+play_colors=[colors[0],(128,128,0),colors[2],colors[3],colors[4],colors[5],colors[6],colors[7]]
 
 from pixels import bitmap,character as hero,large,ledge,bat,beam,jet,cap,blob,pit,debris
 green=ledge(32,8)
@@ -72,6 +150,7 @@ brown[0:3,15:17]=brown[3:5,16:18]=brown[5:,15:17]=1
 ufo=beam()
 bug=bat()
 from letters import label,score_rows
+from horizon import panel
 from title import wordmark, VERSION, BUILD
 def box(a,x,y,w,h,fill=0):
     a[y+2:y+h+2,x+2:x+w+2]=1
@@ -149,21 +228,6 @@ def score_digit(i):
     rows=np.frombuffer(bytes.fromhex(score_rows[i]),dtype=np.uint8)
     return np.unpackbits((rows<<1).reshape(10,1),axis=1)
 
-def panel(pause=False):
-    a=np.zeros((20,320),np.uint8)
-    a[17:19]=1
-    a[18,::7]=1
-    a[16,::9]=1
-    if pause:
-        label(a,'ПАУЗА',19,2,2)
-        label(a,'ВК   ПРОДОЛЖИТЬ',107,5)
-        label(a,'АР2   МЕНЮ',238,5)
-    else:
-        label(a,'СЧЕТ',64,5,c=4)
-        label(a,'РЕКОРД',149,5,c=4)
-        a[4:13,245:247]=a[4:13,249:251]=7
-    return a
-
 def packs(a):
     assert a.shape[1]%8==0
     planes=[np.packbits((a>>i)&1,axis=1,bitorder='little').astype(int).ravel() for i in range(4)]
@@ -222,9 +286,6 @@ def pack():
         else:
             add('snd_'+n,words(len(samples)//2)+samples)
     # Match the bit clock of the sample ISR, including interrupt latency.
-    sky=np.full((160,W),4,'u1')
-    stardust(sky)
-    add('dust',b''.join(words(i,x+256*y) for i,(_,x,y,_) in enumerate(packs(sky)) if x or y!=255)+words(0))
     add('periods',words(*(136*n-44 for n in range(1,31))))
     for n,t in [('on','ВКЛ '),('off','ВЫКЛ'),('grb','GRB'),('rgb','RGB')]:
         a=np.zeros((14,48),np.uint8)
@@ -238,7 +299,18 @@ def pages():
         show(a,n)
         pages[n]=list(runs(a))
     # Positive tokens are byte offsets, biased by four to reserve zero for EOF.
-    common=Counter(pair for records in pages.values() for pair in records).most_common(190)
+    common=Counter(pair for records in pages.values() for pair in records).most_common(65)
     offsets={pair:(i+1)*4 for i,(pair,_) in enumerate(common)}
     table=b''.join(words(*pair) for pair,_ in common)
     return table,{name:stream(records,offsets) for name,records in pages.items()}
+
+def star_map():
+    # The title and game share the stars. Only the game expands planets.
+    field=np.full((160,W),4,'u1')
+    stardust(field)
+    stars=packs(field)
+    orbit(field)
+    def layer(changes):
+        return b''.join(words(i,x+256*y) for i,(_,x,y,_) in changes)+words(0)
+    return (layer((i,v) for i,v in enumerate(stars) if v[1] or v[2]!=255),
+            layer((i,v) for i,v in enumerate(packs(field)) if v!=stars[i]))

@@ -133,7 +133,7 @@ def test():
     assert m.mem('score')>240
     assert 0<m.mem('scroll')<320
     assert m.mem('head')==0 and m.mem(0o272)==s['head']
-    assert m.mem(s['head']+78)==s['head']+80
+    assert m.mem(s['head']+78)==s['hudtags']+6
     assert m.mem('link')&7==6
     m.cmd('d build/verify.uknc')
     m.close()

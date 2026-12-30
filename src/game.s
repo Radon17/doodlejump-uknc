@@ -15,6 +15,9 @@ pageb=0xc000
 taga=0xb200
 tagb=0xf200
 bar=0xbc00
+hudtags=bar+800
+glinta=0xfc00
+glintb=0xfe00
 head=256
 link=422
 
@@ -64,17 +67,10 @@ hidden: clr (r0)+
         mov #0x1bc6,(r0)+
         clr (r0)+
         mov #taga+2,(r0)+
-        ; 20 status lines. Hidden tag sets blue paper, last two restore
-        ; the game colours and scale before following the scroll link.
-        mov #bar,r2
-        mov #18,r1
-status: mov r2,(r0)+
-        add #40,r2
-        mov r0,r3
-        add #2,r3
-        mov r3,(r0)+
-        sob r1,status
-        bis #2,-2(r0)
+        ; Last two status lines restore scale, brightness and palette
+        ; before the variable link to the game. Rows 0..17 follow hudtags.
+        mov #head+152,r0
+        mov #bar+720,r2
         mov #0xff00,(r0)+
         mov #0x16,(r0)+
         mov r2,(r0)+
@@ -122,7 +118,7 @@ rowlink:add r5,r3
 ; W D Y G K S C R. Night sky and outline share fixed navy on pen 4.
 ; Every shade write must leave the low nibble at 1. Only pen 5 varies.
 ; Red is always at full intensity, including above a wooden platform.
-playpal:.word 0xce4f,0xad91,0xae2f,0xcb91
+playpal:.word 0xce6f,0xad91,0xae6f,0xcb91
 params: .word 0xff00,0x16
 
 ; The upper half of plane zero can be under ROM. Use the plane port
@@ -148,8 +144,35 @@ mapnext:cmp r1,#512
         mov r0,(r4)
         dec r0
         mov (r5),r2
-        bpl maplit
-        cmp r2,#0xf800
+        bmi mapref
+        cmp r2,#0x4800
+        bcs maplit
+        cmp r2,#0x5000
+        bcc mappair
+        add #0x3800,r2
+        br maplit
+        ; 5xxx = consecutive cells, 6xxx/7xxx = one transparent cell.
+        ; The decoder walks both the source and the destination backwards.
+mappair:mov r2,r3
+        bic #0xf000,r2
+        asl r2
+        add #tiles,r2
+        cmp r3,#0x7000
+        bcc mappad
+        mov r1,(r4)
+        dec r1
+        mov r2,(r5)
+        cmp r3,#0x6000
+        bcc mapclear
+        sub #2,r2
+        br maplit
+mapclear:clr r2
+        br maplit
+mappad: mov r1,(r4)
+        dec r1
+        clr (r5)
+        br maplit
+mapref: cmp r2,#0xf800
         bcc maplit
         mov r2,r3
         bic #0xf000,r2
@@ -202,6 +225,8 @@ cpstart: mov #cardfrom,r0
         asr r2
         call mirror
         mov #mcmd,vadr
+        clr v12
+        mov #job,vadr
         clr v12
         mov #kick,vadr
         mov #1,v12
@@ -571,6 +596,11 @@ seed:
 initfield:
         mov curpage,r1
         call gamering
+        mov r1,limit
+        mov r1,r2
+        add #2,r2
+        mov #320,r3
+        call checkglow
 fillpaper:
         mov curpage,r1
         mov #16,-(sp)
@@ -580,37 +610,34 @@ sheet:  mov #paper,r0
         bne sheet
         tst (sp)+
         ; Repeat the 160-line sky twice on the 320-line ring.
-        mov #dust,r0
+        mov #6400,r3
+        br skydraw
+menudust:
+        mov #4160,r3
+skydraw:mov #skyart,r0
         mov #vadr,r4
-speck:  mov (r0)+,r1
-        beq dustdone
+speck:  mov r0,(r4)
+        inc r0
+        mov v12,r1
+        beq skyend
+        mov r1,r5
         add curpage,r1
-        mov (r0)+,r2
+        mov r0,(r4)
+        inc r0
+        mov v12,r2
         mov r1,(r4)
         mov r2,v12
+        cmp r5,r3
+        bcc speck
         add #6400,r1
         mov r1,(r4)
         mov r2,v12
         br speck
-dustdone:ret
-menudust:
-        mov #dust,r0
-        mov #vadr,r4
-menupoint:
-        mov (r0)+,r1
-        beq dustdone
-        mov (r0)+,r2
-        add curpage,r1
-        mov r1,(r4)
-        mov r2,v12
-        sub curpage,r1
-        cmp r1,#4160
-        bcc menupoint
-        add #6400,r1
-        add curpage,r1
-        mov r1,(r4)
-        mov r2,v12
-        br menupoint
+skyend: cmp r0,#orbitart
+        bne skyfin
+        cmp r3,#6400
+        beq speck
+skyfin: ret
 
 warmup: clr fringa
         clr fringb
@@ -656,6 +683,12 @@ newgame:
 zvars:  clr (r0)+
         cmp r0,#varend
         bne zvars
+        ; Colour ownership is public to both pages. Initialise the
+        ; two independent sets of links without touching the live menu.
+        mov #loctint,r0
+        mov #33,r1
+initlit:clr (r0)+
+        sob r1,initlit
         call warmup
         call bonusinit
         mov #seed,r0
@@ -672,6 +705,20 @@ cpseed: mov (r0)+,(r1)+
         mov #-12,vy
         mov #-24,top
         mov #200,topx
+        ; Program the private strip once, while the menu is still visible.
+        ; The upper half of plane zero is only accessed through the ports.
+        mov #bandgrb,r1
+        tst rgbmode
+        beq programhud
+        mov #bandrgb,r1
+programhud:
+        mov #hudtags,r0
+        mov #72,r2
+hudword:mov r1,vadr
+        inc r1
+        mov v12,r3
+        call tagword
+        sob r2,hudword
         mov #hud,r0
         mov #bar,r1
         call unpack
@@ -700,7 +747,7 @@ firsthidden:
         beq barready
         mov #0x13,head+66
 barready:
-        mov #head+80,head+78
+        mov #hudtags+6,head+78
         call swap
         call initfield
         call selectpage
@@ -792,15 +839,41 @@ swap:   mov scroll,r0
 ; Restore runs in parallel with physics on the hidden page.
 startundo:
         mov #mcmd,vadr
-        mov curpage,v12
-        call clearhalo
-        br restore
+        ; Mark this restore for a chained meteor command. The CPU may
+        ; start the erase while the PPU computes the final scroll.
+        mov curpage,r0
+        inc r0
+        mov r0,v12
+        ; This page was the visible page last time. Apply postponed
+        ; links only now that it is hidden. No writes during scanout.
+        tst relinks
+        beq relinked
+        clr relinks
+        mov #mirrors,r5
+        mov limit,r1
+        add #62,r1
+repair: mov (r5),r3
+        beq cleanlink
+        mov r1,r0
+        call tagword
+cleanlink:clr (r5)+
+        add #160,r1
+        cmp r5,#relinks
+        bne repair
+relinked:
+        ret
+job=378                 ; CPU byte 756, distinct from the sky command
 barrier:
 busy:   mov #mcmd,vadr
         tst v12
         bne busy
+waitjob:mov #job,vadr
+        tst v12
+        bne waitjob
         ret
-post:   call barrier
+; The CPU can still be drawing stars when the first sprite arrives.
+; Nothing in the side margins aliases a live actor or platform.
+post:   call waitjob
         mov #mcmd+1,vadr
         mov r1,v12
         mov #mcmd+2,vadr
@@ -809,7 +882,7 @@ post:   call barrier
         mov wide,v12
         mov #mcmd+4,vadr
         mov pitch,v12
-        mov #mcmd,vadr
+        mov #job,vadr
         mov r0,v12
         ret
 restore:
@@ -1026,7 +1099,7 @@ otherstatic:
         clr r5
 blit:   mov (r0)+,r2
         mov (r0),wide
-        sub wide,r4
+        sub (r0),r4
         mov r4,pitch
         mov shift,r0
         tst r5
@@ -1297,6 +1370,7 @@ eyeink: mov #metalband,r0
         mov #24,r3
 ; Uniform materials avoid a table read and a zero test for each line.
 solidink:
+        mov r3,-(sp)
         asl r2
         asl r2
         add rgbmode,r0
@@ -1314,10 +1388,11 @@ setpen: mov r2,(r5)
         mov r1,(r0)
         add #8,r2
         sob r3,fillink
-        ret
+        br relight
 ; R2 = twice the physical row. Byte 2 alone selects a new shade.
 ; A zero leaves the existing shade untouched.
-stripe: mov limit,r4
+stripe: mov r3,-(sp)
+        mov limit,r4
         add #2560,r4
         asl r2
         asl r2
@@ -1335,7 +1410,8 @@ inside: movb (r0),r1
 keeppen:add #2,r0
         add #8,r2
         sob r3,band
-        ret
+relight:mov (sp)+,r3
+        jmp checkglow
 oldfoe: .word 0
 lights: .word 0
 ; Low nibble 1 in every written byte keeps the sky navy, even when
@@ -1343,7 +1419,11 @@ lights: .word 0
 bark:   .word 0x6161,0x6161,0x6161,0x6161,0x6161,0x6161,0x6161,0x6161
         .word 0x4121,0x4121,0x4121,0x4121
 metalband: .word 0x9191
-ufoband: .word 0,0,0x9191,0x9191,0x9191,0x9191,0x9191,0x9191,0x3151,0,0,0,0,0x3151,0,0,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1
+; Turquoise glass, cobalt rim, cool metal, violet underside. The
+; beam's last eight rows use fixed cyan above a passing blue ledge.
+ufoband: .word 0,0,0x3151,0x3151,0x3151,0x9191,0x9191,0x9191
+        .word 0x3151,0,0,0,0,0x5131,0,0
+        .word 0x5131,0x5131,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1,0xd1b1
 voidink: .word 0x0101
 
 sprposes: .word pl_spring,sp_mid,sp_tall,sp_tall,sp_tall,sp_mid,pl_spring
@@ -1357,20 +1437,21 @@ queue=448  ; 15 entries: cache, physical row x 2, object
 last:   .word 0
 ; Command 1 runs on the CPU alongside the PPU's platform pass.
 starlight:
-        mov #mcmd+1,vadr
+        mov #376,vadr
         mov r1,v12
-        mov #mcmd+2,vadr
+        mov #377,vadr
         mov r2,v12
         mov #mcmd,vadr
         mov #1,v12
         ret
 
-render: call barrier
-        mov scroll,r0
+render: mov scroll,r0
         asl r0
         mov rowaddr(r0),r1
         mov frames,r2
         call starlight
+        call clearhalo
+        call restore
         clr oncoil
         mov #queue,last
         ; A clean object keeps both pointers in registers. Only a
@@ -1529,12 +1610,12 @@ unlit:  mov (r5),r0
         cmp r3,#-12800
         bne rubold
 samebase:
-        tst r2
-        blt keptbase
+        ; Both extending and compressing keep the green base. Only
+        ; compression exposes background that needs clearing.
         mov last,r3
-        mov #-2,-4(r3)      ; keep the green base
+        mov #-2,-4(r3)
         tst r2
-        beq keptbase
+        ble keptbase
         mov 2(r5),r1
         mov #4,r3
         call rubrows
@@ -1550,11 +1631,19 @@ slideold:tst 4(r0)
         mov 2(r2),r2
         sub 2(r0),r2
         sub 2(r5),r1
-        cmp r1,#1
-        beq clearleft
-        bgt rubold
+        ; Dirty phase, same physical scanlines. The previous tint
+        ; still covers them on this page even on a byte boundary.
         cmp r1,#-1
         blt rubold
+        cmp r1,#1
+        bgt rubold
+        tst 6(r4)
+        beq slidephase
+        mov last,r3
+        mov #-1,-4(r3)
+slidephase:
+        cmp r1,#1
+        beq clearleft
         add r1,r2
         bpl norub
         cmp r2,#-1
@@ -1869,7 +1958,6 @@ penpos: cmp r3,#320
 penstart:ash #3,r3
         add limit,r3
         add #2,r3
-        mov r3,inktag
         mov limit,r4
         add #2560,r4
         mov r4,bluecap
@@ -1885,7 +1973,13 @@ penok:  mov r3,vadr
         jmp drawfixed
 bluedone:ret
 
-penslow:mov inkrows,r5
+penslow:mov r3,inktag
+        ; Rows before the first mismatch were verified in penread.
+        mov inkrows,r4
+        sub r5,r4
+        add r4,inkskip
+        add r4,bluey
+        mov r5,inkrows
         ; Only the interior (6, 10 or 12 rows) uses the wood tint.
         add #11,r5
         call bluelog
@@ -1907,6 +2001,15 @@ penwrite:mov r3,vadr
         mov r4,v0
         add #8,r3
         sob r5,penfill
+        mov r0,-(sp)
+        mov r1,-(sp)
+        mov r2,-(sp)
+        mov r3,r2
+        mov inkrows,r3
+        call checkglow
+        mov (sp)+,r2
+        mov (sp)+,r1
+        mov (sp)+,r0
         jmp drawfixed
 bluewood:mov 4(r3),r4
         mov (r4),logrows
@@ -1987,7 +2090,9 @@ bluemore:inc bluey
         add #8,r5
         dec r2
         bne bluerow
-        ret
+        mov r5,r2
+        mov inkrows,r3
+        jmp checkglow
 bluecap:.word 0
 bluey:  .word 0
 
@@ -2343,7 +2448,7 @@ numloop:mov oldval,r3
 paint:  mul #10,r3
         mov #digit0,r0
         add r3,r0
-        ; Only plane 0 changes. The HUD and the card are white here.
+        ; Plane 0 switches between pens 0 and 1 on both backgrounds.
         mov #10,r2
 digrow: mov r1,vadr
         movb (r0)+,r3
@@ -2701,7 +2806,6 @@ worlddone:ret
 ; Flight thresholds are signed distances in score units. Crossing zero
 ; makes a bonus due. Advancing the old target preserves the overshoot.
 bonusinit:
-        add ticks,bonusrng
         mov #2000,r2
         call drawrange
         add #1000,r1
@@ -2845,7 +2949,17 @@ brown:  mov #pl3,4(r3)
         mov #72,(r3)
 spawnend:ret
 tryenemy:
+        ; The falling monster owns the single hazard slot for 17
+        ; poses. A platform can still spawn while that slot is busy.
+        tst hitseq
+        bne spawnend
         tst enemy+4
+        bne spawnend
+        ; A cached hull or hole still owns the slot until both pages
+        ; have erased it. Do not rebuild two large hazards in one tick.
+        tst cachea+56
+        bne spawnend
+        tst cacheb+56
         bne spawnend
         mov #72,enemy
         cmp topx,#144
@@ -3031,6 +3145,7 @@ repeat: wait
         jmp mainmenu
 retry:  tst fire
         beq repeat
+        add ticks,bonusrng
         jmp newgame
 
 ; Plane 0 adds a cool halo only on ink 4 (navy) and only on rows
@@ -3054,6 +3169,101 @@ frprev: mov (r5)+,r0
 
 skybar: .word 0
 tagend: .word 0
+shades:
+        .word 0x1317,0x1611,0x1517,0x1611,0x1217,0x1610,0x1417,0x1610
+        .word 0x1517,0x1611,0x1317,0x1611,0x1417,0x1610,0x1217,0x1610
+loctint=head+80         ; two bytes per binding, nonzero if not uniform
+mirrors=head+112        ; changed links for the other bank
+relinks=head+144        ; mirrors has exactly one word per binding
+; Check only bindings whose inherited colour bytes may have changed.
+; R2 points just past the affected band at offset 2, R3 is its height.
+; The last preceding candidate starts at 20*k+7. Four parameter rows
+; follow it. Include the palette row itself in the overlap.
+checkglow:
+        mov r2,r1
+        sub limit,r1
+        ; 8*(320-8)-2: add one ring before subtracting the first
+        ; parameter row and its 2-byte pen offset. Keep DIV unsigned.
+        add #2494,r1
+        clr r0
+        div #160,r0
+        ash #-3,r1
+        mov r3,r2
+        add #4,r2
+        sub r1,r2
+        ble glowdone
+        mov #vadr,r4
+glowline:
+        bic #0xfff0,r0
+        mov r0,-(sp)
+        mov r0,r5
+        ash #5,r5
+        add #glinta+2,r5
+        cmp limit,#taga
+        beq ruled
+        add #512,r5
+ruled:  mul #160,r0
+        add #58,r1
+        add limit,r1
+        mov r1,(r4)
+        movb v0,r3
+        mov r1,r0
+        add #8,r0
+        mov r0,(r4)
+        cmpb v0,r3
+        bne noglint
+        add #8,r0
+        mov r0,(r4)
+        cmpb v0,r3
+        bne noglint
+        add #8,r0
+        mov r0,(r4)
+        cmpb v0,r3
+        bne noglint
+        add #8,r0
+        mov r0,(r4)
+        cmpb v0,r3
+        bne noglint
+        clr r3
+        br comparelight
+noglint:mov #1,r3
+comparelight:
+        mov (sp),r0
+        asl r0
+        cmp limit,#taga
+        beq localflag
+        inc r0
+localflag:
+        tst state
+        beq startlight
+        cmpb r3,loctint(r0)
+        beq nextglow
+startlight:
+        movb r3,loctint(r0)
+        bic #1,r0
+        tst loctint(r0)
+        bne straight
+        mov r5,r3
+        mov #512,r5
+        br joinrow
+straight:mov r1,r3
+        add #12,r3
+        mov #0x4000,r5
+joinrow:
+        add #4,r1
+        tst state
+        beq localjoin
+        xor r3,r5
+        mov r5,mirrors(r0)
+        mov r5,relinks
+localjoin:mov r1,r0
+        call tagword
+nextglow:mov (sp)+,r0
+        dec r0
+        sub #20,r2
+        bgt glowline
+glowdone:ret
+
 icegame:mov limit,skybar
         br frstart
 icemenu:clr skybar

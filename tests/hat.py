@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import numpy as np
+from glints import sprite_rgb
 from PIL import Image
 from animations import setup, fixture, screen, moving_pixels
 from play import s
@@ -33,12 +34,13 @@ def run():
                 m.run()
                 # In sustained flight feet stay on the camera line.
                 if i<15:continue
-                crop=np.asarray(screen(m))[105:138,148:172]
+                frame=screen(m)
+                crop=sprite_rgb(frame)[105:138,148:172]
                 for phase,(mask,picture) in enumerate(expected):
                     pixels=moving_pixels(picture)[mask]
                     if np.array_equal(crop[mask],pixels):
                         if phase not in seen:
-                            Image.fromarray(crop).resize((240,330),0).save(
+                            frame.crop((148,105,172,138)).resize((240,330),0).save(
                                 f'build/hat_{side}_{phase}.png')
                         seen.add(phase)
                 if len(seen)==6:break

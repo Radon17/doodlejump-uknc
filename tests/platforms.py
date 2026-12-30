@@ -3,14 +3,15 @@ import hashlib
 import struct
 from pathlib import Path
 import numpy as np
+from glints import sprite_rgb
 from animations import setup, fixture_data, ram, screen
 from play import Machine, s, signed
 
 # SHA-256 of native RGB on paper. Navy outlines and two locally shaded wood tones.
 # The shared green landing must use the exact same reference as pl0.
 reference={
-    'pl0':'270e65d3328a9ff3c096cd04bdcc70a5c5db6bb0c571b98f280de527bbc5705a',
-    'pl1':'e4e358a3e7263dd0a15495006fddd5c2aa59a2e152ed260f227419a101c937cb',
+    'pl0':'76994f31237d39c33984367504470862fbb9ab8f5aa7d9a61093d47c0db54648',
+    'pl1':'64261b6c0c0d77587f27823b62ba7f36a53f8dbee26c68a4f2ef4792594cbfe7',
     'pl2':'bd8b7ea77828550b1b56d02eb29641f2c577c39bc19d8431b28b52ca0ef6977e',
     'pl3':'072465fea17e9021d8640f2fcdd65bada6f48ad0c62cd714d3f6cfeed83df951',
     'pl4':'2fb132e97e86741f6fbbe54d5dc8ecb413c520a2a5f799ee9e3c5412bba1af0c',
@@ -39,7 +40,7 @@ def sample(base,kind,scroll=0):
         m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
         for tick in range(6):
             m.cmd('b %d'%s['loop'])
-            image=np.asarray(screen(m))
+            image=sprite_rgb(screen(m))
             shot={}
             for i,(k,y,h) in enumerate(tiles):
                 x=m.mem(s['field']+10*i)
@@ -72,7 +73,7 @@ def start_rgb():
 
 
 def check_shirt(base):
-    """Both cells of the shadow must be green, including a byte split."""
+    """Verify the gold cheek and the two shadow cells across a byte split."""
     from classic import sprite
     from assets import play_colors
     path=Path('build/animation/shirt.uknc')
@@ -94,13 +95,13 @@ def check_shirt(base):
                 try:
                     m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
                     m.cmd('b %d'%s['loop'])
-                    pic=np.asarray(screen(m))
+                    pic=sprite_rgb(screen(m))
                     art=sprite('dr_'+pose+('odskok' if dy<0 else ''))
                     h,w=art.shape
                     top=m.mem('py')+20-h
                     expected=np.array(play_colors+[(0,0,0)],'u1')[art]
-                    assert (art==1).sum()==8
-                    expected[art==1]=(0,128,0)
+                    assert (art==1).sum()==(25 if 'up' in pose else 24)
+                    expected[art==1]=(128,128,0)
                     got=pic[top:top+h,x-offset:x-offset+w]
                     mask=art!=8
                     assert np.array_equal(got[mask],expected[mask]),(pose,dy,phase,np.argwhere((got!=expected).any(2)&mask))
@@ -112,7 +113,7 @@ def check_crossings(base):
     """Keep every opaque hero pixel fixed when another object occupies its rows."""
     from classic import sprite
     # Independent reference, sampled in the emulator's RGB colour space.
-    palette=np.array([(255,255,223),(0,128,0),(255,255,0),(0,255,0),
+    palette=np.array([(255,255,223),(128,128,0),(255,255,0),(0,255,0),
                       (0,0,96),(0,0,223),(0,255,223),(255,0,0)],'u1')
     path=Path('build/animation/row-crossing.uknc')
     kinds=('pl0','pl1','pl2','pl3','pl_spring','pl_trampoline','pl_hat','pl_jet',
@@ -144,7 +145,7 @@ def check_crossings(base):
                 m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
                 for tick in range(12 if overlap else 22):
                     m.cmd('b %d'%s['loop'])
-                    pic=np.asarray(screen(m))
+                    pic=sprite_rgb(screen(m))
                     assert m.mem('state')==2
                     # These sky columns lie just outside the stars and meteor tracks.
                     assert (pic[20:,[40,41,278,279]]==(0,0,96)).all(),(kind,side,tick)
@@ -163,7 +164,7 @@ def check_crossings(base):
                     y=m.mem('py')+20-h
                     got=pic[y:y+h,x:x+w]
                     mask=art!=8
-                    assert (art==1).sum()==8 and not (art==5).any()
+                    assert (art==1).sum()==(25 if 'up' in pose else 24) and not (art==5).any()
                     assert np.array_equal(got[mask],palette[art[mask]]),(kind,side,overlap,tick,pose)
                     count+=1
                 assert len(pages)==2
@@ -195,7 +196,7 @@ def check_red(base):
         m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
         for tick in range(10):
             m.cmd('b %d'%s['loop'])
-            pic=np.asarray(screen(m))
+            pic=sprite_rgb(screen(m))
             page='b' if m.mem('link')>=s['tagb'] else 'a'
             pages.add(page)
             name=names[m.mem('cache'+page)]

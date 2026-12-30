@@ -2,7 +2,7 @@
 import numpy as np
 
 VERSION='1.1'
-BUILD='D09'
+BUILD='X02'
 
 # Each stroke is a start point followed by cubic Bezier segments.
 # Preserve the separate ascenders, lopsided bowls and bent tails of

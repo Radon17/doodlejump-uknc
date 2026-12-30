@@ -5,7 +5,8 @@ from vm2 import asm
 from sav import make_sav
 from sky import templates
 from classic import atlas,tables,pack_maps,words
-from assets import pack,pages
+from assets import pack,pages,star_map
+from horizon import program, BAR, LIST, RETURN
 from title import animation_data, VERSION, BUILD
 print(f'UKNC {VERSION}-{BUILD}')
 out=Path('dist')
@@ -35,12 +36,17 @@ def layout(local):
     defs['mcmd']=704//2
     defs['kick']=736//2
     trail,tracks=templates(pos+len(cpu))
+    stars,planets=star_map()
+    defs['skyart']=(pos+len(cpu)+len(trail))//2
+    defs['orbitart']=defs['skyart']+len(stars)//2
+    trail+=stars+planets
     area=pos+len(cpu)+len(trail)
     defs['cpuatlas']=area//2
     a=area+defs['tilewords']*2
     b=a+1900
     cpu,ct=asm('src/cpu.s',pos,dict(remote=area-2*defs['tiles'],buffa=a,buffb=b,**tracks))
     assert pos+len(cpu)+len(trail)==area and ct['cmd']==2*defs['mcmd']
+    assert (ct['skypos'],ct['skyframe'],ct['job'])==(752,754,756)
     defs.update(buffa=a//2,buffb=b//2,cpuspare=0)
     extra+=cpu+trail
     # Plane 0 holds row tags here. The other two planes can contain data.
@@ -68,6 +74,9 @@ def layout(local):
     for n in ('paper','hud','stopbar'):
         defs[n]=512+len(extra)//2
         extra+=streams[n]
+    for mode,rgb in (('bandgrb',False),('bandrgb',True)):
+        defs[mode]=512+len(extra)//2
+        extra+=program(rgb)
     return defs,data,extra
 
 defs,_,_=layout(start)
@@ -94,7 +103,7 @@ assert menu_symbols['portrait']+(46+24)*20<=32768
 extra+=menu
 defs['introwords']=len(menu)//2
 print('Menu',len(menu),'CPU total',len(extra),'spare',64512-len(extra),'below I/O',defs['cpuspare'])
-compressed=pack_maps(extra)
+compressed=pack_maps(extra,defs['tiles'])
 defs.update(mapend=512+len(extra)//2,streamend=512+len(compressed)//2)
 code,symbol=asm(src,start,defs)
 symbol={**menu_symbols,**symbol}
@@ -108,6 +117,8 @@ h,w,p=struct.unpack_from('<HHH',raw,symbol['pl4']-start)
 j,k,q=struct.unpack_from('<HHH',raw,symbol['pl5']-start)
 assert (h,w,j,k,q-p)==(12,4,14,4,48)
 assert symbol['rawsplit']+4*(h*w+j*k)==symbol['savea']
+assert symbol['glinta']==symbol['tagb']+320*8 and symbol['glintb']==symbol['glinta']+512 and symbol['glintb']+512==65536
+assert symbol['bar']==BAR and symbol['hudtags']==LIST and symbol['head']+152==RETURN
 assert symbol['link']+10<=symbol['queue'] and symbol['queue']+15*6<=672
 assert symbol['savea']+1668<=symbol['saveb'] and symbol['saveb']+1668<=symbol['rawhole']
 for key,lo,hi in [('obj_hole','rawhole','rawlens'),('lit_ufo','rawlens','rowaddr')]:

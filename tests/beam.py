@@ -1,7 +1,8 @@
-"""Replay a keyboard route from tests/play.py 1680 38. No emulated RAM writes."""
+"""Replay a keyboard route from tests/play.py 1750 36. No emulated RAM writes."""
 import json
 from pathlib import Path
 import numpy as np
+from glints import sprite_rgb
 from animations import screen
 from play import Machine, s
 from classic import sprite
@@ -65,13 +66,13 @@ def run():
                 tick=m.mem('frames')
                 x,y,fg,bg=shared(tick,bx,by,ex,ey)
                 if not len(x):continue
-                picture=np.asarray(screen(m))
+                picture=sprite_rgb(screen(m))
                 expected=np.array(play_colors,'u1')[fg]
                 assert np.array_equal(picture[20+y,x],expected),(tick,bx,by,ex,ey)
                 hits.append((tick,len(x),int((fg!=bg).sum())))
     finally:
         m.close()
-    assert any(h[-1] for h in hits),'Run tests/play.py 1680 38 first'
+    assert any(h[-1] for h in hits),'Run tests/play.py 1750 36 first'
     print('PASS beam over blue platform, frames',len(hits),'shared pixels',sum(h[1] for h in hits))
     return hits
 

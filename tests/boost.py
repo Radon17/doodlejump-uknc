@@ -1,5 +1,6 @@
 """Measure C2, T2, R1 and H1 on the VM2 with sound. Check real display positions."""
 import numpy as np
+from glints import sprite_rgb
 from animations import setup, fixture, screen
 from play import s, signed
 from test import start
@@ -55,7 +56,7 @@ def check_roll(base,side):
         for _ in range(32):
             m.run()
             v,_=m.view()
-            display[v('frames')]=np.asarray(screen(m))
+            display[v('frames')]=sprite_rgb(screen(m))
             if shown and shown[-1][0]==v('frames'):continue
             if v('compress') or v('somersault'):
                 shown.append((v('frames'),v('py'),v('oncoil'),v('somersault'),v('scroll')))

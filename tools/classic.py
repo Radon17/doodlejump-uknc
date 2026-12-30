@@ -57,6 +57,65 @@ for key,(art,*_) in frames.items():
 
 def sprite(name):return frames[name][0]
 
+def compact_hit():
+    # Preserve the pivot and every wing/body pixel. X3 keeps the contact
+    # burst, then short sparks close to the wings instead of long trails.
+    core=sprite('batfall9')
+    poses=((1,12,5),(1,16,5),(1,20,5),(0,12,8),(0,16,7),(0,20,6),
+           (0,0,0),(0,4,20),(0,8,20),(3,8,16),(3,12,16),(3,8,16),
+           (2,8,20),(2,4,20))
+    for i,(turn,x0,y0) in enumerate(poses,3):
+        name='batfall'+str(i)
+        old,p,x,y=frames[name]
+        img=np.rot90(core,turn)
+        h,w=img.shape
+        assert np.array_equal(old[y0:y0+h,x0:x0+w][img!=8],img[img!=8])
+        xpad=x0%8
+        a=np.full((h,xpad+w),8,'u1')
+        a[:,xpad:]=img
+        # The last spark moves away from the head, clear of the mask.
+        if i<=5:
+            dx=xpad+15+i-3
+            dy=6-i
+            assert (a[dy-1:dy+2,dx-1:dx+2]==8).all()
+            a[dy-1:dy+2,dx]=a[dy,dx-1:dx+2]=4
+            a[dy,dx]=2
+        frames[name]=(a,p,x+x0-xpad,y+y0)
+    # E2a tumbles with the same timing. The last three distant stars
+    # and the detached speed lines are outside its actual silhouette.
+    side=sprite('eyefall4')[9:29,10:34]
+    for i,left in ((3,14),(4,10),(5,14)):
+        name='eyefall'+str(i)
+        old,p,x,y=frames[name]
+        assert np.array_equal(old[9:29,left:left+24][side!=8],side[side!=8])
+        pad=left%8
+        a=np.full((20,24+pad),8,'u1')
+        a[:,pad:]=side
+        dx=pad+22
+        dy=6-i
+        assert (a[dy-1:dy+2,dx-1:dx+2]==8).all()
+        a[dy-1:dy+2,dx]=a[dy,dx-1:dx+2]=4
+        a[dy,dx]=2
+        frames[name]=(a,p,x+left-pad,y+9)
+    for i in range(6,17):
+        name='eyefall'+str(i)
+        old,p,x,y=frames[name]
+        if i<=9:
+            left,top=((20,6),(16,5),(20,4),(0,0))[i-6]
+            img=sprite('eyefall9')
+            assert np.array_equal(old[top:top+24,left:left+20],img)
+            left-=left%8
+            img=old[top:top+24,left:]
+        else:
+            top=20 if 12<=i<=14 else 18
+            assert np.all(old[11:top]==8)
+            left=8*(int(np.where(old[top:]!=8)[1].min())//8)
+            img=old[top:,left:]
+        frames[name]=(img,p,x+left,y+top)
+
+compact_hit()
+
+
 def words(*v):return struct.pack('<%dH'%len(v),*(x&65535 for x in v))
 
 def atlas(base):
@@ -157,15 +216,27 @@ def tables(symbols):
         buf.extend((int(rows.min()),int(rows.max()-rows.min()+1)))
     return buf
 
-def pack_maps(data):
+def pack_maps(data,tiles):
     # Expand from the top down after the PPU has been installed. The input
     # occupies the low end of the destination. Never overwrite unread input.
     assert len(data)%2==0 and 1024+len(data)<=65536
     items=struct.unpack('<%dH'%(len(data)//2),data)[::-1]
     # A greedy long match can hide two cheaper short references. Collect
     # candidates first, then choose a minimum word count from each suffix.
-    # Search more repeated cells at build time. The RT-11 image is
-    # limited to 96 blocks. The decoder and stream format stay unchanged.
+    # A new cell is often next to another new cell or transparency.
+    # Encode two such pointers in one word, in reverse expansion order.
+    def adjacent(a,b):
+        ptr=a or b
+        if ptr&1 or not tiles<=ptr<tiles+8192:return 0
+        k=(ptr-tiles)//2
+        if a==0:return 0x7000+k
+        if b==0:return 0x6000+k
+        if a-b==2:return 0x5000+k
+        return 0
+    # Screen records often start with 80xx..87xx. The range 4800..4fff
+    # sits above every cell pointer, so reserve it for these literals.
+    def escaped(v):
+        return 0x4800<=v<0xf800 and not 0x8000<=v<0x8800
     near=defaultdict(lambda:deque(maxlen=512))
     matches=[]
     for pos in range(len(items)):
@@ -183,7 +254,10 @@ def pack_maps(data):
     cost=[0]*(len(items)+1)
     step=[None]*len(items)
     for pos in range(len(items)-1,-1,-1):
-        choice=(1+(32768<=items[pos]<0xf800)+cost[pos+1],-1,0)
+        choice=(1+escaped(items[pos])+cost[pos+1],-1,0)
+        if pos+1<len(items):
+            pair=adjacent(items[pos],items[pos+1])
+            if pair:choice=min(choice,(1+cost[pos+2],-2,-pair))
         (small,nearby),(large,distance)=matches[pos]
         for n in range(2,min(small,8)+1):
             choice=min(choice,(1+cost[pos+n],-n,nearby))
@@ -196,8 +270,10 @@ def pack_maps(data):
     while pos<len(items):
         length,distance=step[pos]
         if length==1:
-            if 32768<=items[pos]<0xf800:tokens.append(0xf000)
-            tokens.append(items[pos])
+            value=items[pos]
+            if escaped(value):tokens.append(0xf000)
+            tokens.append(value-0x3800 if 0x8000<=value<0x8800 else value)
+        elif distance<0:tokens.append(-distance)
         elif length<=8 and distance<=4096:
             tokens.append(0x8000|((length-2)<<12)|(distance-1))
         else:
@@ -208,7 +284,11 @@ def pack_maps(data):
     i=0
     while i<len(tokens):
         v=tokens[i];i+=1
-        if v<32768 or v>=0xf800:decoded.append(v)
+        if v<0x4800 or v>=0xf800:decoded.append(v)
+        elif v<0x5000:decoded.append(v+0x3800)
+        elif v<0x8000:
+            ptr=tiles+2*(v&4095)
+            decoded.extend(((ptr,ptr-2),(ptr,0),(0,ptr))[(v>>12)-5])
         elif v==0xf000:
             decoded.append(tokens[i]);i+=1
         else:

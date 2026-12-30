@@ -22,7 +22,7 @@ intro:  clr fringa
         ; the menu is complete. A scrolling game links via the HUD.
 returnpage:
         mov head+78,r0
-        cmp r0,#head+80
+        cmp r0,#hudtags+6
         bne findback
         mov link,r0
 findback:
@@ -125,6 +125,8 @@ accept: tst fire
         tst selected
         bne toggle
         mov #taga+2,head+78
+        add ticks,bonusrng
+        call makeglints
         jmp newgame
 toggle: mov #1,r0
         cmp selected,#2
@@ -303,7 +305,7 @@ setpalette:
         mov r0,head+160
         mov r1,head+162
         ; At line 128 the one-plane menu text needs black on pen 1.
-        ; The upper illustration keeps the same green as the player.
+        ; The upper illustration keeps the ochre shadow on the player.
         mov r2,-(sp)
         mov curpage,r0
         add #13822,r0
@@ -535,3 +537,47 @@ painted:clr r1
         jmp starlight
 blink:  .word 0
 rotors: .word hat0,hat1,hat2,hat3,hat3,hat4,hat5,hat0
+
+; Four physical scanlines per binding. Parameter tags keep the preceding
+; YRGB palette. Last row restores the normal levels before the next
+; explicit colour load. Only called while the title bank is still live.
+makeglints:
+        mov #glinta,r0
+        mov #pagea+320,r1
+        mov #taga+102,r4
+glintbank:
+        mov #16,r2
+glintpair:
+        mov r2,r5
+        bic #0xfffc,r5
+        asl r5
+        asl r5
+        add #shades,r5
+        tst rgbmode
+        beq glintword
+        add #16,r5
+glintword:
+        mov #0xff00,r3
+        call tagword
+        movb (r5)+,r3
+        call tagword
+        mov r1,r3
+        add #40,r1
+        call tagword
+        mov r0,r3
+        add #4,r3
+        cmpb -1(r5),#0x16
+        beq glintlast
+        call tagword
+        br glintword
+glintlast:mov r4,r3
+        call tagword
+        add #640,r1
+        add #160,r4
+        sob r2,glintpair
+        cmp r0,#glintb
+        bne glintsready
+        mov #pageb+320,r1
+        mov #tagb+102,r4
+        br glintbank
+glintsready:ret

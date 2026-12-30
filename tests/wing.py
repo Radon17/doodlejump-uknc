@@ -3,6 +3,7 @@ from pathlib import Path
 import struct
 import hashlib
 import numpy as np
+from glints import sprite_rgb
 from platforms import setup,start_rgb,fixture_data,Machine,s,ram,screen,reference
 from classic import frames
 from assets import play_colors
@@ -31,7 +32,7 @@ def replay(base,wood=0,st=0,kind='pl3',hit=True):
         m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
         for tick in range(20 if hit else 16):
             m.cmd('b %d'%s['loop'])
-            pic=np.asarray(screen(m))
+            pic=sprite_rgb(screen(m))
             shots.append(pic)
             if wood:
                 h=frames[kind][0].shape[0]
@@ -68,7 +69,7 @@ def replay(base,wood=0,st=0,kind='pl3',hit=True):
     return np.stack(shots),rows
 
 def hazard(base,kind,with_hit,st):
-    # The next hazard can appear while a previous hit is still tumbling.
+    # Force an overlapping hazard to exercise both palette owners independently.
     data=fixture_data(base,'obj_blob',1)
     def put(sym,*v):
         struct.pack_into('<%dH'%len(v),data,ram+s[sym],*(int(x)&65535 for x in v))
@@ -89,7 +90,7 @@ def hazard(base,kind,with_hit,st):
         m.cmd('c %d'%(1 if m.mem('rgbmode') else 3))
         for tick in range(17):
             m.cmd('b %d'%s['loop'])
-            pic=np.asarray(screen(m))
+            pic=sprite_rgb(screen(m))
             shots.append(pic[:,176:216])
             if not with_hit:continue
             assert m.mem('hitstep')==tick+1

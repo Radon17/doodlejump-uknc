@@ -64,7 +64,9 @@ def capture(rgb):
         assert m.mem(s['head']+74)==m.mem(s['head']+162)
         m.run(9)
         play=screen(m)
-        assert tuple(play[1,135])==(223,255,255)
+        assert tuple(play[1,135])==(0,0,128)
+        assert tuple(play[6,135])==(0,0,96)
+        assert np.unique(play[:20].reshape(-1,3),axis=0).shape[0]>=32
         assert tuple(play[60,132])==(255,255,223)
         m.key('P')
         m.run(3)
@@ -90,7 +92,13 @@ def capture(rgb):
         # Outside the meteor tracks and the binding there must be a
         # continuous strip of navy, including the complete result page.
         for pic,top in ((menu,0),(play,20),(pause,20),(result,0)):
-            assert (pic[top:,[40,41,278,279]]==(0,0,96)).all()
+            edge=pic[top:,[40,41,278,279]]
+            assert not edge[:,:,:2].any()
+            assert np.all(edge[:,:,2]==edge[:,0:1,2])
+            if top:
+                assert set(edge[:,0,2])=={96,128}
+            else:
+                assert (edge[:,:,2]==96).all()
         menu[202:216,144:178]=0  # GRB or RGB is the only intentional difference.
         return menu,play,pause,result
     finally:

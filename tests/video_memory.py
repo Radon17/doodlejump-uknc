@@ -69,7 +69,7 @@ def palette_image(menu):
     # Illustration and keyboard guide differ only at index 1.
     palette=np.array(colors,np.uint8)
     image=palette[menu]
-    image[:128][menu[:128]==1]=(0,128,0)
+    image[:128][menu[:128]==1]=(128,128,0)
     return image
 
 

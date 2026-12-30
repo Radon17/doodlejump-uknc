@@ -9,14 +9,17 @@ cols=714
 origin=716
 cap=718
 base=720
+skypos=752
+skyframe=754
+job=756
 cpuentry:
         mov #0o176640,r4
 again:  mov cmd,r0
-        beq again
         bmi undo
-        cmp r0,#1
-        bne sprite
+        beq checkjob
         jmp sky
+checkjob:mov job,r0
+        beq again
 sprite: asl r0
         mov dest,r1
         mov rows,r2
@@ -47,9 +50,14 @@ noend:  cmp r1,origin
 good:   sob r2,lines
 saved:  mov base,r0
         mov r5,(r0)
+        tst cmd
+        bne done
+        clr job
+        br again
 done:   clr cmd
         br again
-undo:   mov r0,origin
+undo:   bic #1,r0
+        mov r0,origin
         add #12800,r0
         mov r0,cap
         mov #buffa,r5
@@ -60,15 +68,21 @@ first:  mov r5,base
         mov (r5),r0
         clr (r5)+
         tst r0
-        beq done
+        beq undone
         cmp r5,r0
-        beq done
+        beq undone
 next:   mov -4(r0),(r4)
         mov -(r0),2(r4)
         tst -(r0)
         cmp r5,r0
         bne next
-        br done
+undone: bit #1,cmd
+        beq done
+        ; Odd page command stays busy until the PPU publishes the
+        ; actual scroll and frame with command 1. Menu uses even pages.
+queued: tst cmd
+        bmi queued
+        jmp sky
 
 ; For a capture, high byte of step is a sub-cell displacement, 1..7.
 ; Treat planes 1 and 2 as parallel eight-bit streams. Apply the same
@@ -152,7 +166,7 @@ coolkind=746
 coolx=748
 mheight=750
 sky:    clr coolkind
-        mov rows,r2
+        mov skyframe,r2
         mov #35,margcol
         bit #128,r2
         beq firstsky
@@ -208,7 +222,7 @@ scatter:sub #19,r2
         mov fans(r2),r0
         mov #28,headx
         mov #7600,r1
-        add dest,r1
+        add skypos,r1
         cmp r1,#12800
         bcs faninside
         sub #12800,r1
@@ -227,7 +241,7 @@ meteor: add mtick,r0
         beq warmhead
         mov headx,coolx
 warmhead:mul #20,r3
-        add dest,r3
+        add skypos,r3
         cmp r3,#12800
         bcs maingroup
         sub #12800,r3
